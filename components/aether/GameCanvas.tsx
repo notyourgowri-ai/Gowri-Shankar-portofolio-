@@ -1,17 +1,26 @@
 "use client";
 
-import React from "react";
-import { Canvas } from "@react-three/fiber";
+import React, { useEffect, useRef } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import * as THREE from "three";
 import {
-  CRYSTALS,
+  COLLECTIBLES,
   PORTALS,
   TEMPLE_OBELISKS,
-  type AreaId,
+  type CharacterAppearance,
+  type CollectibleDefinition,
+  type CompanionId,
+  type OwnedCompanionState,
+  type RegionId,
+  type SeasonType,
+  type VehicleId,
+  type WeatherType,
 } from "@/data/aetherWorld";
 import { WorldEnvironment } from "./WorldEnvironment";
 import { FloatingWorldGeometry } from "./FloatingIsland";
 import { CrystalCollectible } from "./CrystalCollectible";
 import { MagicPortal, TempleObelisk } from "./PortalSystem";
+import { CompanionFollower3D, NpcAndWildlifeLayer } from "./WorldActors3D";
 import {
   PlayerController,
   type CameraAngles,
@@ -19,52 +28,118 @@ import {
   type NearbyInteractable,
 } from "./PlayerController";
 
+function PhotoCaptureBridge({
+  captureRequestRef,
+}: {
+  captureRequestRef: React.MutableRefObject<((dataUrl: string) => void) | null>;
+}) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (captureRequestRef.current) {
+        const cb = captureRequestRef.current;
+        captureRequestRef.current = null;
+        try {
+          gl.render(scene, camera);
+          cb(gl.domElement.toDataURL("image/png"));
+        } catch {
+          cb("");
+        }
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [gl, scene, camera, captureRequestRef]);
+  return null;
+}
+
 interface GameCanvasProps {
   paused: boolean;
+  photoMode: boolean;
   highQuality: boolean;
+  resolutionScale: number;
+  reducedVisualEffects: boolean;
+  reducedMotion: boolean;
   vaultOpen: boolean;
-  collectedCrystals: Set<string>;
+  currentRegion: RegionId;
+  playerPosition: [number, number, number];
+  timeMinutes: number;
+  weather: WeatherType;
+  season: SeasonType;
+  appearance: CharacterAppearance;
+  activeCompanionId: CompanionId | null;
+  activeCompanionState?: OwnedCompanionState;
+  petPlayPulseTime: number;
+  activeVehicleId: VehicleId | null;
+  vehicleColor: string;
+  collectedIds: Set<string>;
   activatedPortals: Set<string>;
   activatedObelisks: Set<string>;
+  gatheredNodes: Set<string>;
+  completedEvents: Set<string>;
+  activeQuests: Set<string>;
+  potionBuffs: { swiftUntil: number; featherUntil: number; compassUntil: number };
   inputRef: React.MutableRefObject<InputState>;
   cameraAnglesRef: React.MutableRefObject<CameraAngles>;
   teleportRef: React.MutableRefObject<[number, number, number] | null>;
   interactTriggerRef: React.MutableRefObject<boolean>;
+  captureRequestRef: React.MutableRefObject<((dataUrl: string) => void) | null>;
   sensitivity: number;
-  onCollectCrystal: (id: string) => void;
-  onAreaChange: (id: AreaId) => void;
+  onCollectItem: (item: CollectibleDefinition) => void;
+  onRegionChange: (id: RegionId) => void;
   onNearbyChange: (item: NearbyInteractable) => void;
   onInteract: (item: NonNullable<NearbyInteractable>) => void;
-  onCompassUpdate: (yaw: number, nearestCrystalAngle: number | null) => void;
+  onCompassUpdate: (yaw: number, nearestCrystalAngle: number | null, pos: [number, number, number]) => void;
   onFallRespawn: () => void;
   onCanvasCreated: () => void;
 }
 
 export function GameCanvas({
   paused,
+  photoMode,
   highQuality,
+  resolutionScale,
+  reducedVisualEffects,
+  reducedMotion,
   vaultOpen,
-  collectedCrystals,
+  currentRegion,
+  playerPosition,
+  timeMinutes,
+  weather,
+  season,
+  appearance,
+  activeCompanionId,
+  activeCompanionState,
+  petPlayPulseTime,
+  activeVehicleId,
+  vehicleColor,
+  collectedIds,
   activatedPortals,
   activatedObelisks,
+  gatheredNodes,
+  completedEvents,
+  activeQuests,
+  potionBuffs,
   inputRef,
   cameraAnglesRef,
   teleportRef,
   interactTriggerRef,
+  captureRequestRef,
   sensitivity,
-  onCollectCrystal,
-  onAreaChange,
+  onCollectItem,
+  onRegionChange,
   onNearbyChange,
   onInteract,
   onCompassUpdate,
   onFallRespawn,
   onCanvasCreated,
 }: GameCanvasProps) {
+  const playerPosRef = useRef(new THREE.Vector3(...playerPosition));
+
   return (
     <Canvas
       shadows={highQuality}
-      dpr={highQuality ? [1, 1.75] : [1, 1.1]}
-      camera={{ position: [0, 4.5, 15], fov: 56, near: 0.2, far: 220 }}
+      dpr={highQuality ? [1, Math.min(1.8, 1.4 * resolutionScale)] : [0.85, 1.1]}
+      camera={{ position: [0, 4.5, 15], fov: 56, near: 0.2, far: 380 }}
       gl={{
         antialias: highQuality,
         powerPreference: "high-performance",
@@ -72,17 +147,36 @@ export function GameCanvas({
       onCreated={() => onCanvasCreated()}
       className="w-full h-full touch-none select-none"
     >
-      <WorldEnvironment highQuality={highQuality} paused={paused} />
+      <PhotoCaptureBridge captureRequestRef={captureRequestRef} />
 
-      <FloatingWorldGeometry vaultOpen={vaultOpen} paused={paused} />
+      <WorldEnvironment
+        highQuality={highQuality}
+        paused={paused}
+        timeMinutes={timeMinutes}
+        weather={weather}
+        season={season}
+        currentRegion={currentRegion}
+        reducedVisualEffects={reducedVisualEffects}
+      />
 
-      {CRYSTALS.map((crystal) => (
+      <FloatingWorldGeometry
+        vaultOpen={vaultOpen}
+        paused={paused}
+        currentRegion={currentRegion}
+        playerPosition={playerPosition}
+        season={season}
+        activeEventIds={completedEvents}
+        gatheredNodes={gatheredNodes}
+      />
+
+      {COLLECTIBLES.map((item) => (
         <CrystalCollectible
-          key={crystal.id}
-          crystal={crystal}
-          collected={collectedCrystals.has(crystal.id)}
-          locked={Boolean(crystal.requiresVaultOpen && !vaultOpen)}
+          key={item.id}
+          crystal={item}
+          collected={collectedIds.has(item.id)}
+          locked={Boolean(item.requiresVaultOpen && !vaultOpen)}
           paused={paused}
+          reducedMotion={reducedMotion}
         />
       ))}
 
@@ -104,18 +198,44 @@ export function GameCanvas({
         />
       ))}
 
+      <NpcAndWildlifeLayer
+        currentRegion={currentRegion}
+        playerPosition={playerPosition}
+        timeMinutes={timeMinutes}
+        paused={paused}
+        activeQuests={activeQuests}
+      />
+
+      <CompanionFollower3D
+        companionId={activeCompanionId}
+        companionState={activeCompanionState}
+        targetPosition={playerPosRef}
+        paused={paused}
+        playPulseTime={petPlayPulseTime}
+      />
+
       <PlayerController
         paused={paused}
         vaultOpen={vaultOpen}
-        collectedCrystals={collectedCrystals}
+        appearance={appearance}
+        activeVehicleId={activeVehicleId}
+        vehicleColor={vehicleColor}
+        collectedIds={collectedIds}
         activatedObelisks={activatedObelisks}
+        gatheredNodes={gatheredNodes}
+        completedEvents={completedEvents}
+        timeMinutes={timeMinutes}
+        weather={weather}
+        potionBuffs={potionBuffs}
         inputRef={inputRef}
         cameraAnglesRef={cameraAnglesRef}
         teleportRef={teleportRef}
         interactTriggerRef={interactTriggerRef}
+        playerPosRef={playerPosRef}
         sensitivity={sensitivity}
-        onCollectCrystal={onCollectCrystal}
-        onAreaChange={onAreaChange}
+        photoMode={photoMode}
+        onCollectItem={onCollectItem}
+        onRegionChange={onRegionChange}
         onNearbyChange={onNearbyChange}
         onInteract={onInteract}
         onCompassUpdate={onCompassUpdate}

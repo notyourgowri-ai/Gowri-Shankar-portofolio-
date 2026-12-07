@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/CormorantGaramond-Latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/DMSans-Latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
@@ -13,6 +29,8 @@
 
 :root,
 html[data-theme="dark"] {
+  --font-cormorant: "Cormorant Garamond";
+  --font-dm-sans: "DM Sans";
   --bg-main: #32145F;
   --bg-secondary: #FFFFFF;
   --bg-elevated: #280E4D;
