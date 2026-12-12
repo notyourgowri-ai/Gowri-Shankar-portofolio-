@@ -1,214 +1,542 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { profile } from "@/data/profile";
-import { GRAND_EASE } from "./MotionPrimitives";
 
 const INTRO_SESSION_KEY = "gs_ultra3d_intro_seen_v1";
+const GLOBE_FORM_MS = 1400;
+const NAME_REVEAL_MS = 2650;
+const LIGHT_BLOOM_MS = 4600;
+const INTRO_DURATION_MS = 5450;
 
-const ORBIT_PARTICLES = [
-  { id: 1, angle: 0, radius: 108, size: 3.5, delay: 0.75 },
-  { id: 2, angle: 45, radius: 126, size: 2.5, delay: 0.82 },
-  { id: 3, angle: 95, radius: 112, size: 3, delay: 0.88 },
-  { id: 4, angle: 145, radius: 132, size: 2, delay: 0.94 },
-  { id: 5, angle: 190, radius: 110, size: 3.5, delay: 0.85 },
-  { id: 6, angle: 235, radius: 128, size: 2.5, delay: 0.96 },
-  { id: 7, angle: 280, radius: 116, size: 3, delay: 0.9 },
-  { id: 8, angle: 325, radius: 130, size: 2, delay: 1.0 },
-];
+const NAME_WORDS = ["S.", "GOWRI", "SHANKAR"] as const;
+const ROLE_LABELS = [
+  "CYBERSECURITY ENTHUSIAST",
+  "DEVELOPER",
+  "TECHNOLOGY EXPLORER",
+] as const;
+
+const GRAND_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+const LazyIntroGlobeCanvas = dynamic(() => import("./IntroGlobeCanvas"), {
+  ssr: false,
+  loading: () => null,
+});
+
+type ViewportTier = "mobile" | "tablet" | "desktop";
+
+function detectViewportTier(): ViewportTier {
+  if (typeof window === "undefined") return "desktop";
+  if (window.innerWidth < 640) return "mobile";
+  if (window.innerWidth < 1024) return "tablet";
+  return "desktop";
+}
+
+function detectWebGLSupport(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    if ((window as unknown as { __FORCE_DISABLE_WEBGL__?: boolean }).__FORCE_DISABLE_WEBGL__) {
+      return false;
+    }
+    const canvas = document.createElement("canvas");
+    const gl =
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext("webgl", { failIfMajorPerformanceCaveat: false }) ||
+      canvas.getContext("experimental-webgl");
+    if (!gl) return false;
+    const ext = (gl as WebGLRenderingContext).getExtension("WEBGL_lose_context");
+    ext?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+class IntroCanvasErrorBoundary extends React.Component<
+  { onError: () => void; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { onError: () => void; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+function CssFallbackUniverse({
+  globeVisible,
+  waveActive,
+  viewportTier,
+}: {
+  globeVisible: boolean;
+  waveActive: boolean;
+  viewportTier: ViewportTier;
+}) {
+  const particleSeeds = viewportTier === "mobile" ? 14 : 24;
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden flex items-center justify-center"
+      data-testid="intro-css-fallback"
+      aria-hidden="true"
+    >
+      {/* Orbital particles converging and swirling around center-upper focal point */}
+      <div className="relative -translate-y-[14vh] sm:-translate-y-[12vh] flex items-center justify-center w-[260px] h-[260px] sm:w-[320px] sm:h-[320px] md:w-[360px] md:h-[360px]">
+        {/* Soft lavender-purple atmospheric halo */}
+        <motion.div
+          initial={{ opacity: 0.25, scale: 0.65 }}
+          animate={{
+            opacity: waveActive ? 0 : 0.72,
+            scale: waveActive ? 1.55 : 1,
+          }}
+          transition={{ duration: waveActive ? 0.8 : 1.6, ease: GRAND_EASE }}
+          className="absolute inset-4 rounded-full blur-2xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(128,85,217,0.34) 0%, rgba(215,195,255,0.28) 48%, rgba(255,255,255,0) 76%)",
+          }}
+        />
+
+        {/* Scene 2 swirling orbital rings */}
+        <motion.div
+          initial={{ opacity: 0.15, scale: 1.25, rotate: 0 }}
+          animate={{
+            opacity: waveActive ? 0 : 0.68,
+            scale: waveActive ? 1.45 : 1,
+            rotate: 360,
+          }}
+          transition={{
+            opacity: { duration: 1.1, ease: GRAND_EASE },
+            scale: { duration: 1.4, ease: GRAND_EASE },
+            rotate: { duration: 14, repeat: Infinity, ease: "linear" },
+          }}
+          className="absolute inset-2 rounded-full border border-[#8055D9]/55"
+          style={{ borderStyle: "dashed" }}
+        />
+        <motion.div
+          initial={{ opacity: 0.1, scale: 0.85, rotate: 0 }}
+          animate={{
+            opacity: waveActive ? 0 : 0.65,
+            scale: waveActive ? 1.5 : 1.08,
+            rotate: -360,
+          }}
+          transition={{
+            opacity: { duration: 1.2, ease: GRAND_EASE },
+            scale: { duration: 1.4, ease: GRAND_EASE },
+            rotate: { duration: 18, repeat: Infinity, ease: "linear" },
+          }}
+          className="absolute inset-0 rounded-full border border-[#8055D9]/35"
+        />
+
+        {/* Orbiting CSS particles */}
+        {Array.from({ length: particleSeeds }).map((_, i) => {
+          const angle = (i / particleSeeds) * 360;
+          const dist = 96 + (i % 4) * 22;
+          const size = i % 3 === 0 ? 6 : 4;
+          return (
+            <motion.span
+              key={i}
+              initial={{ opacity: 0.25, scale: 0.5 }}
+              animate={{
+                opacity: waveActive ? 0 : 0.85,
+                scale: waveActive ? 0.2 : 1,
+                rotate: [angle, angle + 240],
+              }}
+              transition={{
+                opacity: { duration: 0.8, delay: (i % 5) * 0.06 },
+                rotate: { duration: 8 + (i % 5) * 1.8, repeat: Infinity, ease: "linear" },
+              }}
+              className="absolute left-1/2 top-1/2"
+              style={{
+                width: `${dist * 2}px`,
+                height: `${dist * 2}px`,
+                marginLeft: `-${dist}px`,
+                marginTop: `-${dist}px`,
+              }}
+            >
+              <span
+                className="block rounded-full shadow-sm"
+                style={{
+                  width: `${size}px`,
+                  height: `${size}px`,
+                  backgroundColor: i % 2 === 0 ? "#8055D9" : "#32145F",
+                }}
+              />
+            </motion.span>
+          );
+        })}
+
+        {/* Scene 3 Holographic CSS/SVG Globe (White wireframe + Black internal depth) */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.72 }}
+          animate={{
+            opacity: waveActive ? 0 : globeVisible ? 1 : 0,
+            scale: waveActive ? 1.15 : globeVisible ? 1 : 0.72,
+          }}
+          transition={{ duration: 0.85, ease: GRAND_EASE }}
+          className="relative w-44 h-44 sm:w-52 sm:h-52 md:w-56 md:h-56 rounded-full shadow-[0_20px_70px_rgba(50,20,95,0.22)] flex items-center justify-center"
+          style={{
+            background:
+              "radial-gradient(circle at 32% 30%, #1d1a26 0%, #050507 62%, #000000 100%)",
+          }}
+        >
+          <svg
+            viewBox="0 0 200 200"
+            className="w-full h-full animate-[spin_22s_linear_infinite]"
+            fill="none"
+          >
+            <circle cx="100" cy="100" r="95" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="1.1" />
+            <ellipse cx="100" cy="100" rx="95" ry="34" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="0.9" />
+            <ellipse cx="100" cy="100" rx="95" ry="68" stroke="#FFFFFF" strokeOpacity="0.32" strokeWidth="0.85" />
+            <ellipse cx="100" cy="100" rx="34" ry="95" stroke="#FFFFFF" strokeOpacity="0.48" strokeWidth="0.9" />
+            <ellipse cx="100" cy="100" rx="68" ry="95" stroke="#FFFFFF" strokeOpacity="0.34" strokeWidth="0.85" />
+            <line x1="5" y1="100" x2="195" y2="100" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="0.8" />
+            <line x1="100" y1="5" x2="100" y2="195" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="0.8" />
+            <circle cx="52" cy="64" r="2.8" fill="#FFFFFF" />
+            <circle cx="144" cy="74" r="2.8" fill="#FFFFFF" />
+            <circle cx="116" cy="136" r="2.8" fill="#FFFFFF" />
+            <circle cx="72" cy="124" r="2.4" fill="#D7C3FF" />
+          </svg>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
 
 export function IntroAnimation() {
   const prefersReduced = useReducedMotion();
   const [visible, setVisible] = useState(false);
+  const [runId, setRunId] = useState(0);
+  const [globeVisible, setGlobeVisible] = useState(false);
+  const [nameVisible, setNameVisible] = useState(false);
+  const [waveActive, setWaveActive] = useState(false);
+  const [useWebGL, setUseWebGL] = useState(false);
+  const [viewportTier, setViewportTier] = useState<ViewportTier>("desktop");
+  const elapsedMsRef = useRef<number>(0);
+  const canvasReadyRef = useRef<boolean>(false);
 
-  const closeIntro = useCallback(() => {
+  const finishIntro = useCallback(() => {
     try {
-      sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
     } catch {
-      // Ignore storage access restrictions
+      // Ignore storage access errors in private contexts
     }
     setVisible(false);
+    setGlobeVisible(false);
+    setNameVisible(false);
+    setWaveActive(false);
   }, []);
 
+  const beginIntroRun = useCallback(() => {
+    const webgl = detectWebGLSupport();
+    setViewportTier(detectViewportTier());
+    setUseWebGL(webgl);
+    canvasReadyRef.current = !webgl;
+    elapsedMsRef.current = 0;
+    setGlobeVisible(false);
+    setNameVisible(false);
+    setWaveActive(false);
+    setRunId((n) => n + 1);
+    setVisible(true);
+  }, []);
+
+  // Determine first-visit visibility & subscribe to replay events
   useEffect(() => {
-    if (prefersReduced) return;
+    setViewportTier(detectViewportTier());
+    const onResize = () => setViewportTier(detectViewportTier());
+    window.addEventListener("resize", onResize);
 
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
-    } catch {
-      seen = false;
-    }
-
-    if (!seen) {
-      setVisible(true);
+    if (prefersReduced) {
+      try {
+        window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
+      } catch {
+        // Ignore storage restrictions
+      }
+      setVisible(false);
+    } else {
+      let seen = false;
+      try {
+        seen = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
+      } catch {
+        seen = false;
+      }
+      if (!seen) {
+        beginIntroRun();
+      }
     }
 
     const onReplay = () => {
-      setVisible(true);
+      if (prefersReduced) {
+        finishIntro();
+        return;
+      }
+      beginIntroRun();
     };
 
     window.addEventListener("gs:replay-intro", onReplay);
-    return () => window.removeEventListener("gs:replay-intro", onReplay);
-  }, [prefersReduced]);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("gs:replay-intro", onReplay);
+    };
+  }, [beginIntroRun, finishIntro, prefersReduced]);
 
+  // Frame-clamped timeline clock + Escape key listener (syncs 3D globe & Scene 4 typography cleanly)
   useEffect(() => {
-    if (!visible || prefersReduced) return;
-    const timer = window.setTimeout(() => {
-      closeIntro();
-    }, 3600);
-    return () => window.clearTimeout(timer);
-  }, [visible, prefersReduced, closeIntro]);
+    if (!visible) return;
 
-  if (prefersReduced) return null;
+    let lastTime = performance.now();
+    let rafId = 0;
+    let globeTriggered = false;
+    let nameTriggered = false;
+    let bloomTriggered = false;
+
+    // Ensure timeline always starts even if WebGL initialization stalls or blocks
+    const readySafetyTimer = window.setTimeout(() => {
+      canvasReadyRef.current = true;
+    }, 900);
+
+    const tick = (now: number) => {
+      if (!canvasReadyRef.current) {
+        lastTime = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      const dt = Math.min(Math.max(0, now - lastTime), 50);
+      lastTime = now;
+
+      const elapsed = elapsedMsRef.current + dt;
+      elapsedMsRef.current = elapsed;
+
+      if (!globeTriggered && elapsed >= GLOBE_FORM_MS) {
+        globeTriggered = true;
+        setGlobeVisible(true);
+      }
+
+      if (!nameTriggered && elapsed >= NAME_REVEAL_MS) {
+        nameTriggered = true;
+        setNameVisible(true);
+      }
+
+      if (!bloomTriggered && elapsed >= LIGHT_BLOOM_MS) {
+        bloomTriggered = true;
+        setWaveActive(true);
+      }
+
+      if (elapsed >= INTRO_DURATION_MS) {
+        finishIntro();
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        finishIntro();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.clearTimeout(readySafetyTimer);
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [visible, runId, finishIntro]);
 
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
-          key="intro-sequence"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Opening Portfolio Introduction"
+          key={`intro-overlay-${runId}`}
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.04 }}
-          transition={{ duration: 0.75, ease: GRAND_EASE }}
-          className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-[#32145F] px-6 overflow-hidden select-none"
+          animate={{ opacity: 1 }}
+          exit={{
+            opacity: 0,
+            pointerEvents: "none",
+            transition: { duration: 0.45, ease: GRAND_EASE },
+          }}
+          className="fixed inset-0 z-[80] overflow-hidden select-none bg-[#FFFFFF]"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Opening Portfolio Introduction"
+          data-testid="portfolio-intro-overlay"
+          data-scene={waveActive ? "wave" : nameVisible ? "naming" : "universe"}
         >
-          {/* Ambient radial lavender depth */}
-          <div
-            aria-hidden="true"
+          {/* Scene 1: White screen warming smoothly into subtle lavender atmospheric depth */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.15, ease: GRAND_EASE }}
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(48rem 48rem at 50% 48%, rgba(215, 195, 255, 0.16), transparent 65%)",
+                "radial-gradient(circle at 50% 40%, rgba(243,237,255,0.92) 0%, rgba(215,195,255,0.32) 38%, rgba(255,255,255,1) 78%)",
             }}
           />
 
-          {/* Skip Intro */}
-          <motion.button
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.25, duration: 0.45 }}
-            onClick={closeIntro}
-            className="absolute top-6 right-6 sm:top-8 sm:right-10 min-h-[44px] px-5 py-2 rounded-full border border-[#D7C3FF]/45 bg-[#32145F]/75 backdrop-blur-md text-[11px] font-medium uppercase tracking-[0.24em] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#32145F] transition-colors cursor-pointer z-20"
-          >
-            Skip Intro
-          </motion.button>
-
-          {/* 1-4: White Center Point -> Luminous Circular Form + Orbiting White Particles */}
-          <div className="relative flex items-center justify-center w-64 h-64 sm:w-72 sm:h-72">
-            {/* Step 2 & 3: Center white point expanding into luminous white circle */}
-            <motion.div
-              aria-hidden="true"
-              initial={{ scale: 0.05, opacity: 1 }}
-              animate={{ scale: [0.05, 0.16, 1], opacity: [1, 1, 0.22] }}
-              transition={{ duration: 1.35, times: [0, 0.25, 1], ease: GRAND_EASE }}
-              className="absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-[#FFFFFF] shadow-[0_0_70px_rgba(255,255,255,0.8)]"
-            />
-
-            {/* Crisp White Circular Ring */}
-            <svg
-              viewBox="0 0 220 220"
-              className="absolute inset-0 w-full h-full -rotate-90"
-              aria-hidden="true"
-            >
-              <motion.circle
-                cx="110"
-                cy="110"
-                r="88"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.4"
-                initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 0.95 }}
-                transition={{ duration: 1.15, delay: 0.35, ease: GRAND_EASE }}
-              />
-              <motion.circle
-                cx="110"
-                cy="110"
-                r="74"
-                fill="none"
-                stroke="#D7C3FF"
-                strokeWidth="0.8"
-                strokeDasharray="3 6"
-                initial={{ opacity: 0, rotate: 0 }}
-                animate={{ opacity: 0.7, rotate: 90 }}
-                transition={{ duration: 2.5, delay: 0.55, ease: "linear" }}
-              />
-            </svg>
-
-            {/* Step 4: Fine orbiting white particles */}
-            <motion.div
-              aria-hidden="true"
-              animate={{ rotate: 360 }}
-              transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              {ORBIT_PARTICLES.map((p) => {
-                const rad = (p.angle * Math.PI) / 180;
-                const tx = Math.cos(rad) * p.radius;
-                const ty = Math.sin(rad) * p.radius;
-                return (
-                  <motion.span
-                    key={p.id}
-                    initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-                    animate={{ opacity: 0.95, scale: 1, x: tx, y: ty }}
-                    transition={{ duration: 0.9, delay: p.delay, ease: GRAND_EASE }}
-                    style={{ width: p.size, height: p.size }}
-                    className="absolute rounded-full bg-[#FFFFFF] shadow-[0_0_12px_#FFFFFF]"
-                  />
-                );
-              })}
-            </motion.div>
-
-            {/* Inner glowing white core dot */}
-            <motion.div
-              aria-hidden="true"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: [0, 1.3, 1], opacity: [0, 1, 0.95] }}
-              transition={{ duration: 0.9, delay: 0.1, ease: GRAND_EASE }}
-              className="h-3.5 w-3.5 rounded-full bg-[#FFFFFF] shadow-[0_0_24px_#FFFFFF]"
-            />
-          </div>
-
-          {/* Step 5: Display S. GOWRI SHANKAR */}
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, delay: 1.3, ease: GRAND_EASE }}
-            className="mt-4 font-serif text-3xl sm:text-5xl md:text-6xl font-semibold tracking-[0.06em] text-[#FFFFFF] text-center"
-          >
-            {profile.displayTitle}
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 1.65, ease: GRAND_EASE }}
-            className="mt-3 text-[10px] sm:text-xs font-sans font-semibold tracking-[0.3em] uppercase text-[#D7C3FF] text-center"
-          >
-            {profile.identity}
-          </motion.p>
-
+          {/* Soft purple atmospheric ambient glow centered behind globe */}
           <motion.div
-            aria-hidden="true"
-            initial={{ scaleX: 0, opacity: 0 }}
-            animate={{ scaleX: 1, opacity: 1 }}
-            transition={{ duration: 0.85, delay: 1.95, ease: GRAND_EASE }}
-            className="mt-6 h-[1px] w-44 sm:w-64 origin-center bg-gradient-to-r from-transparent via-[#FFFFFF] to-transparent"
+            initial={{ opacity: 0, scale: 0.65 }}
+            animate={{
+              opacity: waveActive ? 0.15 : [0, 0.45, 0.36],
+              scale: waveActive ? 1.65 : [0.7, 1.05, 1],
+            }}
+            transition={{ duration: 2.2, ease: GRAND_EASE }}
+            className="pointer-events-none absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[480px] sm:h-[480px] rounded-full blur-3xl"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(128,85,217,0.22) 0%, rgba(215,195,255,0.18) 52%, rgba(255,255,255,0) 76%)",
+            }}
           />
 
-          <motion.span
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.8 }}
-            transition={{ duration: 0.5, delay: 2.25 }}
-            className="mt-4 type-micro text-[#D7C3FF]"
+          {/* Scenes 1–3 & 5: Lazy-loaded 3D Holographic Globe Canvas or CSS/SVG Fallback */}
+          <div className="pointer-events-none absolute inset-0">
+            {useWebGL ? (
+              <IntroCanvasErrorBoundary
+                onError={() => {
+                  setUseWebGL(false);
+                  canvasReadyRef.current = true;
+                }}
+              >
+                <LazyIntroGlobeCanvas
+                  elapsedMsRef={elapsedMsRef}
+                  viewportTier={viewportTier}
+                  onReady={() => {
+                    canvasReadyRef.current = true;
+                  }}
+                  onWebGLError={() => {
+                    setUseWebGL(false);
+                    canvasReadyRef.current = true;
+                  }}
+                />
+              </IntroCanvasErrorBoundary>
+            ) : (
+              <CssFallbackUniverse
+                globeVisible={globeVisible}
+                waveActive={waveActive}
+                viewportTier={viewportTier}
+              />
+            )}
+          </div>
+
+          {/* Scene 4: Letter-by-letter typography reveal centered below globe */}
+          <motion.div
+            animate={{
+              opacity: waveActive ? 0 : 1,
+              y: waveActive ? -10 : 0,
+            }}
+            transition={{ duration: 0.55, ease: GRAND_EASE }}
+            className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-end pb-[16vh] sm:pb-[14vh] md:pb-[13vh] px-5 text-center"
           >
-            Digital Exploration System Ready
-          </motion.span>
+            <h1
+              aria-label="S. GOWRI SHANKAR"
+              className="font-serif font-medium text-[#32145F] text-[clamp(1.65rem,6.5vw,3.35rem)] tracking-[0.14em] sm:tracking-[0.2em] leading-[1.12] flex flex-wrap items-center justify-center gap-y-1 max-w-full"
+            >
+              {(() => {
+                let globalIdx = 0;
+                return NAME_WORDS.map((word, wordIdx) => (
+                  <span key={`${runId}-w-${wordIdx}`} className="inline-flex whitespace-nowrap">
+                    {Array.from(word).map((char) => {
+                      const charIdx = globalIdx++;
+                      return (
+                        <motion.span
+                          key={`${runId}-ch-${charIdx}`}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={nameVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+                          transition={{
+                            duration: 0.48,
+                            delay: nameVisible ? charIdx * 0.036 : 0,
+                            ease: GRAND_EASE,
+                          }}
+                          className="inline-block"
+                        >
+                          {char}
+                        </motion.span>
+                      );
+                    })}
+                    {wordIdx < NAME_WORDS.length - 1 && (
+                      <span className="inline-block w-[0.38em]">{" "}</span>
+                    )}
+                  </span>
+                ));
+              })()}
+            </h1>
+
+            {/* Subtle lavender-purple accent line */}
+            <motion.div
+              initial={{ scaleX: 0, opacity: 0 }}
+              animate={nameVisible ? { scaleX: 1, opacity: 0.85 } : { scaleX: 0, opacity: 0 }}
+              transition={{ duration: 0.65, delay: nameVisible ? 0.48 : 0, ease: GRAND_EASE }}
+              className="mt-4 sm:mt-5 h-[1px] w-44 sm:w-64 origin-center"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent 0%, #8055D9 50%, transparent 100%)",
+              }}
+            />
+
+            {/* Role subtitles in DM Sans uppercase */}
+            <motion.div
+              data-testid="intro-roles"
+              initial={{ opacity: 0, y: 8 }}
+              animate={nameVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+              transition={{ duration: 0.55, delay: nameVisible ? 0.62 : 0, ease: GRAND_EASE }}
+              className="mt-4 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-sans text-[10px] sm:text-xs tracking-[0.24em] sm:tracking-[0.28em] uppercase text-[#8055D9]"
+            >
+              {ROLE_LABELS.map((role, rIdx) => (
+                <React.Fragment key={role}>
+                  {rIdx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:inline-block h-1 w-1 rounded-full bg-[#D7C3FF]"
+                    />
+                  )}
+                  <span>{role}</span>
+                </React.Fragment>
+              ))}
+            </motion.div>
+          </motion.div>
+
+          {/* Scene 5: Soft white-purple light expansion transitioning into the homepage */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.25 }}
+            animate={
+              waveActive
+                ? { opacity: [0, 0.94, 1], scale: 3.6 }
+                : { opacity: 0, scale: 0.25 }
+            }
+            transition={{ duration: 0.8, ease: GRAND_EASE }}
+            className="pointer-events-none absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 z-20 w-[60vmax] h-[60vmax] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(243,237,255,0.96) 42%, rgba(215,195,255,0.7) 72%, rgba(255,255,255,0) 100%)",
+            }}
+          />
+
+          {/* Bottom-right Skip Intro button — accessible, stable & non-trapping */}
+          <button
+            type="button"
+            onClick={finishIntro}
+            className="fixed bottom-5 right-5 sm:bottom-8 sm:right-10 z-30 min-h-[44px] inline-flex items-center px-5 py-2 rounded-full font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[#32145F] bg-[#FFFFFF]/90 hover:bg-[#F3EDFF] border border-[#D7C3FF] hover:border-[#8055D9] shadow-[0_8px_24px_rgba(50,20,95,0.08)] backdrop-blur-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8055D9]"
+          >
+            Skip Intro
+          </button>
         </motion.div>
       )}
     </AnimatePresence>
