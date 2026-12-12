@@ -24,10 +24,6 @@ export function CustomCursor() {
     document.body.classList.add("has-custom-cursor");
 
     const onMove = (e: MouseEvent) => {
-      if (document.body.getAttribute("data-aether-active") === "true") {
-        setVisible(false);
-        return;
-      }
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
       if (!visible) setVisible(true);

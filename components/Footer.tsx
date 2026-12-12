@@ -46,7 +46,6 @@ export function Footer() {
               <li><Link href="/#tech-lab" className="hover:text-[#FFFFFF] transition-colors">Tech Lab</Link></li>
               <li><Link href="/#journey" className="hover:text-[#FFFFFF] transition-colors">Cybersecurity Journey</Link></li>
               <li><Link href="/#command-centre" className="hover:text-[#FFFFFF] transition-colors">Command Centre</Link></li>
-              <li><Link href="/#aether-world" className="hover:text-[#FFFFFF] transition-colors">Aether World (3D)</Link></li>
             </ul>
           </div>
 

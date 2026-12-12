@@ -9,7 +9,6 @@ import { CybersecurityJourney } from "@/components/CybersecurityJourney";
 import { Education } from "@/components/Education";
 import { DigitalCommandCentre } from "@/components/DigitalCommandCentre";
 import { Resume } from "@/components/Resume";
-import { AetherWorldPortalSection } from "@/components/AetherWorldPortalSection";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
 
@@ -28,7 +27,6 @@ export default function HomePage() {
         <Education />
         <DigitalCommandCentre />
         <Resume />
-        <AetherWorldPortalSection />
         <Contact />
       </main>
       <Footer />

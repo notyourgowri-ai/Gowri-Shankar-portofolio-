@@ -39,7 +39,6 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (document.body.getAttribute("data-aether-active") === "true") return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((prev) => !prev);
@@ -139,21 +138,6 @@ export function CommandPalette() {
         keywords: "command centre dashboard resume cv",
         icon: <Compass className="h-4 w-4 text-[#8055D9]" />,
         run: () => navigateSection("#command-centre"),
-      },
-      {
-        id: "sec-aether",
-        label: "Enter Aether World (3D Exploration Game)",
-        group: "Actions",
-        keywords: "aether world 3d game explore play island",
-        icon: <Compass className="h-4 w-4 text-[#8055D9]" />,
-        run: () => {
-          setOpen(false);
-          if (window.location.pathname === "/") {
-            window.dispatchEvent(new Event("gs:launch-aether"));
-          } else {
-            router.push("/#aether-world");
-          }
-        },
       },
       {
         id: "sec-contact",
