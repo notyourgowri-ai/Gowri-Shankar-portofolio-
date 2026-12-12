@@ -8,6 +8,7 @@ import { TechLab } from "@/components/TechLab";
 import { CybersecurityJourney } from "@/components/CybersecurityJourney";
 import { Education } from "@/components/Education";
 import { DigitalCommandCentre } from "@/components/DigitalCommandCentre";
+import { ExploreMoreHub } from "@/components/ExploreMoreHub";
 import { Resume } from "@/components/Resume";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
@@ -26,6 +27,7 @@ export default function HomePage() {
         <CybersecurityJourney />
         <Education />
         <DigitalCommandCentre />
+        <ExploreMoreHub />
         <Resume />
         <Contact />
       </main>

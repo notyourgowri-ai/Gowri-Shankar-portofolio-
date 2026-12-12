@@ -3,6 +3,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { CustomCursor } from "@/components/CustomCursor";
 import { CommandPalette } from "@/components/CommandPalette";
+import { TerminalModal } from "@/components/TerminalModal";
 import { BackToTop } from "@/components/BackToTop";
 
 export const metadata: Metadata = {
@@ -56,6 +57,7 @@ export default function RootLayout({
         <ThemeProvider>
           <CustomCursor />
           <CommandPalette />
+          <TerminalModal />
           {children}
           <BackToTop />
         </ThemeProvider>

@@ -18,13 +18,14 @@ import {
 } from "lucide-react";
 import { projects } from "@/data/projects";
 import { profile } from "@/data/profile";
+import { GROUPED_NAV_MENUS } from "@/data/navigation";
 import { usePortfolioTheme } from "./ThemeProvider";
 import { GRAND_EASE } from "./MotionPrimitives";
 
 interface CommandAction {
   id: string;
   label: string;
-  group: "Sections" | "Projects" | "Actions";
+  group: "Sections" | "Projects" | "Explore & Journey" | "Actions";
   keywords: string;
   icon: React.ReactNode;
   run: () => void;
@@ -158,6 +159,30 @@ export function CommandPalette() {
           router.push(`/projects/${p.slug}`);
         },
       })),
+      ...GROUPED_NAV_MENUS.flatMap((group) =>
+        group.items.map((item) => ({
+          id: item.id,
+          label: `${group.label}: ${item.label}`,
+          group: "Explore & Journey" as const,
+          keywords: `${group.label} ${item.label} ${item.keywords}`,
+          icon: <Compass className="h-4 w-4 text-[#8055D9]" />,
+          run: () => {
+            setOpen(false);
+            router.push(item.href);
+          },
+        }))
+      ),
+      {
+        id: "act-terminal",
+        label: "Launch Interactive Portfolio Terminal (Ctrl + `)",
+        group: "Actions",
+        keywords: "terminal cli shell interactive console",
+        icon: <Terminal className="h-4 w-4 text-[#8055D9]" />,
+        run: () => {
+          setOpen(false);
+          window.dispatchEvent(new Event("gs:open-terminal"));
+        },
+      },
       {
         id: "act-theme",
         label: theme === "dark" ? "Switch to Soft Lavender / Light Mode" : "Switch to Deep Purple Mode",

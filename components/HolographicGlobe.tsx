@@ -468,10 +468,24 @@ function PureMonochromeGlobeScene({
 
 export default function HolographicGlobe() {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [visitedNodes, setVisitedNodes] = useState<number[]>([0]);
+  const [secretWhisper, setSecretWhisper] = useState(false);
   const [paused, setPaused] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [pointerOffset, setPointerOffset] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(false);
+
+  const selectGlobeNode = (idx: number) => {
+    setSelectedIndex(idx);
+    setVisitedNodes((prev) => {
+      if (prev.includes(idx)) return prev;
+      const next = [...prev, idx];
+      if (next.length >= GLOBE_NODES.length) {
+        setSecretWhisper(true);
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -507,7 +521,12 @@ export default function HolographicGlobe() {
 
       {/* Coordinate-style Interface Header */}
       <div className="pointer-events-none absolute top-4 left-4 right-24 z-10 flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#FFFFFF]/25 bg-[#000000]/80 backdrop-blur-md px-3 py-1">
+        <span
+          onClick={(e) => {
+            if (e.shiftKey) setSecretWhisper((v) => !v);
+          }}
+          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[#FFFFFF]/25 bg-[#000000]/80 backdrop-blur-md px-3 py-1"
+        >
           <span className="h-1.5 w-1.5 rounded-full bg-[#FFFFFF] animate-pulse" />
           <span className="type-micro text-[#FFFFFF]">
             DIGITAL EXPLORATION SYSTEM
@@ -516,6 +535,11 @@ export default function HolographicGlobe() {
         <span className="hidden sm:inline-block font-mono text-[10px] tracking-[0.14em] text-[#FFFFFF]/70">
           {activeNode.coordLabel}
         </span>
+        {secretWhisper && (
+          <span className="inline-block rounded-full border border-[#FFFFFF]/35 bg-[#FFFFFF] px-2.5 py-0.5 font-mono text-[10px] text-[#000000]">
+            CONSTELLATION SYNCED ({visitedNodes.length}/{GLOBE_NODES.length})
+          </span>
+        )}
       </div>
 
       {/* Interactive Controls */}
@@ -533,7 +557,7 @@ export default function HolographicGlobe() {
           type="button"
           onClick={() => {
             setResetKey((k) => k + 1);
-            setSelectedIndex(0);
+            selectGlobeNode(0);
           }}
           aria-label="Reset 3D globe camera"
           className="flex items-center justify-center h-9 w-9 rounded-full border border-[#FFFFFF]/25 bg-[#000000]/85 backdrop-blur-md text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#000000] transition-colors cursor-pointer"
@@ -553,7 +577,7 @@ export default function HolographicGlobe() {
         <color attach="background" args={["#000000"]} />
         <PureMonochromeGlobeScene
           selectedIndex={selectedIndex}
-          onSelectIndex={setSelectedIndex}
+          onSelectIndex={selectGlobeNode}
           paused={paused}
           pointerOffset={pointerOffset}
           isMobile={isMobile}
@@ -592,7 +616,7 @@ export default function HolographicGlobe() {
               <button
                 key={node.id}
                 type="button"
-                onClick={() => setSelectedIndex(idx)}
+                onClick={() => selectGlobeNode(idx)}
                 className={`px-2.5 py-1 rounded-full text-[10px] tracking-[0.12em] uppercase transition-all cursor-pointer border ${
                   active
                     ? "bg-[#FFFFFF] text-[#000000] border-[#FFFFFF] font-semibold"
