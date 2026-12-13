@@ -31,7 +31,7 @@ const PREDEFINED_COMMANDS: CommandMeta[] = [
   { name: "education", summary: "School & B.Tech Cyber Security track" },
   { name: "roadmap", summary: "Current learning & exploration roadmap" },
   { name: "experiments", summary: "6 technical experiment tracks" },
-  { name: "contact", summary: "Contact workflow & email policy note" },
+  { name: "contact", summary: "Email, Mobile, WhatsApp & inquiry details" },
   { name: "social", summary: "Verified GitHub & LinkedIn URLs" },
   { name: "date", summary: "Print current local date & time" },
   { name: "clear", summary: "Clear terminal session output" },
@@ -297,11 +297,29 @@ export function InteractiveTerminal({
           nextOut.push(
             {
               kind: "accent",
-              text: "Direct Contact Workflow",
+              text: "Direct Contact Channels:",
             },
             {
               kind: "output",
-              text: `Email status: ${profile.emailPlaceholder.display}. Please use the validated inquiry form on the portfolio or reach out via GitHub/LinkedIn.`,
+              text: `  Email    : ${profile.contact.email}`,
+              linkLabel: "Send Email",
+              linkUrl: profile.contact.emailHref,
+            },
+            {
+              kind: "output",
+              text: `  Mobile   : ${profile.contact.mobileDisplay}`,
+              linkLabel: "Call Mobile",
+              linkUrl: profile.contact.mobileHref,
+            },
+            {
+              kind: "output",
+              text: `  WhatsApp : ${profile.contact.whatsappDisplay}`,
+              linkLabel: "Open WhatsApp",
+              linkUrl: profile.contact.whatsappHref,
+            },
+            {
+              kind: "hint",
+              text: "Or submit the portfolio inquiry form.",
               linkLabel: "Open Contact Section",
               linkUrl: "/#contact",
             }
@@ -502,6 +520,11 @@ export function InteractiveTerminal({
                   e.stopPropagation();
                   if (line.linkUrl!.startsWith("http")) {
                     window.open(line.linkUrl, "_blank", "noopener,noreferrer");
+                  } else if (
+                    line.linkUrl!.startsWith("mailto:") ||
+                    line.linkUrl!.startsWith("tel:")
+                  ) {
+                    window.location.href = line.linkUrl!;
                   } else {
                     navigateSafely(line.linkUrl!);
                   }

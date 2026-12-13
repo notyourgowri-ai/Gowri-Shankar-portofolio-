@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUpRight, CheckCircle2, Mail, Send, AlertCircle } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Mail, Phone, Send, AlertCircle } from "lucide-react";
 import { profile } from "@/data/profile";
 import { IS_STATIC_EXPORT } from "@/lib/basePath";
-import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
+import { GitHubIcon, LinkedInIcon, WhatsAppIcon } from "./BrandIcons";
 import { Reveal, SectionHeader } from "./MotionPrimitives";
 import { usePortfolioTheme } from "./ThemeProvider";
 
@@ -67,7 +67,7 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
       setStatus("success");
       setSubmissionId(`GS-STATIC-${Date.now().toString(36).toUpperCase()}`);
       setServerFeedback(
-        "Inquiry fields validated cleanly in static GitHub Pages mode. For direct delivery without a Node backend, please reach out via GitHub or LinkedIn links."
+        "Inquiry validated in static mode. Reach out directly at notyourgowri@gmail.com, mobile +91 8667098722, or WhatsApp +91 7708712030 for immediate follow-up."
       );
       setForm(INITIAL_FORM);
       setFieldErrors({});
@@ -97,7 +97,7 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
       setFieldErrors({});
     } catch {
       setStatus("error");
-      setServerFeedback("Network issue while sending message. Please reach out via GitHub or LinkedIn.");
+      setServerFeedback("Network issue while sending message. Please reach out directly via email, WhatsApp, GitHub, or LinkedIn.");
     }
   };
 
@@ -117,10 +117,115 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
               tone={isLight ? "light" : "dark"}
               kicker="Connect & Collaborate"
               title="CONTACT"
-              subtitle="Reach out regarding cybersecurity concepts, embedded hardware builds, academic collaboration, or technical discussions."
+              subtitle="Reach out directly via email, mobile, WhatsApp, LinkedIn, GitHub, or send an inquiry below."
             />
 
             <Reveal delay={0.12} className="mt-10 space-y-4">
+              {/* Direct Email Card */}
+              <a
+                href={profile.contact.emailHref}
+                className={`group flex items-center justify-between rounded-2xl border p-5 transition-colors ${
+                  isLight
+                    ? "bg-[#F3EDFF] border-[#8055D9]/25 hover:border-[#8055D9]"
+                    : "bg-[#FFFFFF]/8 border-[#D7C3FF]/25 hover:border-[#FFFFFF]"
+                }`}
+              >
+                <div className="flex items-center gap-4 min-w-0">
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                      isLight
+                        ? "border-[#8055D9]/25 bg-[#FFFFFF] text-[#8055D9]"
+                        : "border-[#D7C3FF]/35 bg-[#8055D9]/35 text-[#FFFFFF]"
+                    }`}
+                  >
+                    <Mail className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <span
+                      className={`type-micro block ${
+                        isLight ? "text-[#8055D9]" : "text-[#D7C3FF]"
+                      }`}
+                    >
+                      Direct Email
+                    </span>
+                    <span className="font-serif text-xl break-all">{profile.contact.email}</span>
+                  </div>
+                </div>
+                <ArrowUpRight className="h-4 w-4 shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </a>
+
+              {/* Mobile & WhatsApp Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <a
+                  href={profile.contact.mobileHref}
+                  className={`group flex items-center justify-between rounded-2xl border p-4 transition-colors ${
+                    isLight
+                      ? "bg-[#F3EDFF] border-[#8055D9]/25 hover:border-[#8055D9]"
+                      : "bg-[#FFFFFF]/8 border-[#D7C3FF]/25 hover:border-[#FFFFFF]"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                        isLight
+                          ? "border-[#8055D9]/25 bg-[#FFFFFF] text-[#8055D9]"
+                          : "border-[#D7C3FF]/35 bg-[#8055D9]/35 text-[#FFFFFF]"
+                      }`}
+                    >
+                      <Phone className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <span
+                        className={`type-micro block ${
+                          isLight ? "text-[#8055D9]" : "text-[#D7C3FF]"
+                        }`}
+                      >
+                        Mobile
+                      </span>
+                      <span className="font-serif text-lg block truncate">
+                        {profile.contact.mobileDisplay}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </a>
+
+                <a
+                  href={profile.contact.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`group flex items-center justify-between rounded-2xl border p-4 transition-colors ${
+                    isLight
+                      ? "bg-[#F3EDFF] border-[#8055D9]/25 hover:border-[#8055D9]"
+                      : "bg-[#FFFFFF]/8 border-[#D7C3FF]/25 hover:border-[#FFFFFF]"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                        isLight
+                          ? "border-[#8055D9]/25 bg-[#FFFFFF] text-[#8055D9]"
+                          : "border-[#D7C3FF]/35 bg-[#8055D9]/35 text-[#FFFFFF]"
+                      }`}
+                    >
+                      <WhatsAppIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <span
+                        className={`type-micro block ${
+                          isLight ? "text-[#8055D9]" : "text-[#D7C3FF]"
+                        }`}
+                      >
+                        WhatsApp
+                      </span>
+                      <span className="font-serif text-lg block truncate">
+                        {profile.contact.whatsappDisplay}
+                      </span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </a>
+              </div>
               <a
                 href={profile.links.linkedin.url}
                 target="_blank"
@@ -189,45 +294,6 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
                 <ArrowUpRight className="h-4 w-4 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </a>
 
-              {/* Honest Email Placeholder Card */}
-              <div
-                className={`rounded-2xl border border-dashed p-5 ${
-                  isLight
-                    ? "bg-[#F3EDFF]/70 border-[#8055D9]/35 text-[#32145F]"
-                    : "bg-[#FFFFFF]/5 border-[#D7C3FF]/35 text-[#FFFFFF]"
-                }`}
-              >
-                <div className="flex items-start gap-4">
-                  <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
-                      isLight
-                        ? "border-[#8055D9]/25 bg-[#FFFFFF] text-[#8055D9]"
-                        : "border-[#D7C3FF]/35 bg-[#8055D9]/30 text-[#FFFFFF]"
-                    }`}
-                  >
-                    <Mail className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <span
-                      className={`type-micro block ${
-                        isLight ? "text-[#8055D9]" : "text-[#D7C3FF]"
-                      }`}
-                    >
-                      Email ({profile.emailPlaceholder.status})
-                    </span>
-                    <p className="font-serif text-lg mt-0.5">
-                      {profile.emailPlaceholder.display}
-                    </p>
-                    <p
-                      className={`text-xs mt-1 ${
-                        isLight ? "text-[#32145F]/70" : "text-[#D7C3FF]/85"
-                      }`}
-                    >
-                      {profile.emailPlaceholder.note}
-                    </p>
-                  </div>
-                </div>
-              </div>
             </Reveal>
           </div>
 

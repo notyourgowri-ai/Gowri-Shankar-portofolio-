@@ -112,6 +112,14 @@ export function Resume() {
                     {projects.map((p) => `${p.title} (${p.status})`).join(" · ")}
                   </p>
                 </div>
+
+                <div className="rounded-2xl bg-[#F3EDFF] p-4">
+                  <span className="type-micro text-[#8055D9] block mb-1">Direct Contact</span>
+                  <p className="text-xs sm:text-sm text-[#32145F]">
+                    {profile.contact.email} · Mobile: {profile.contact.mobileDisplay} · WhatsApp:{" "}
+                    {profile.contact.whatsappDisplay}
+                  </p>
+                </div>
               </div>
             </Reveal>
           </div>
@@ -151,6 +159,10 @@ export function Resume() {
                   </h4>
                   <p className="text-xs text-[#32145F]/75 mt-1">
                     {profile.identity} · {profile.location}
+                  </p>
+                  <p className="text-xs text-[#8055D9] mt-1 font-medium">
+                    {profile.contact.email} · Mobile: {profile.contact.mobileDisplay} · WhatsApp:{" "}
+                    {profile.contact.whatsappDisplay}
                   </p>
                 </div>
                 <button

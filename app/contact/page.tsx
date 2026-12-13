@@ -8,7 +8,7 @@ import { Footer } from "@/components/Footer";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Connect with S. Gowri Shankar via LinkedIn, GitHub, or the validated portfolio inquiry form.",
+    "Connect with S. Gowri Shankar via email (notyourgowri@gmail.com), mobile, WhatsApp, LinkedIn, GitHub, or the validated portfolio inquiry form.",
 };
 
 export default function ContactPage() {

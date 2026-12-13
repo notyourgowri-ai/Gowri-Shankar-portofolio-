@@ -15,6 +15,9 @@ import {
   X,
   ArrowRight,
   Cpu,
+  Mail,
+  MessageCircle,
+  Phone,
 } from "lucide-react";
 import { projects } from "@/data/projects";
 import { profile } from "@/data/profile";
@@ -225,6 +228,39 @@ export function CommandPalette() {
         run: () => {
           closePalette();
           window.open(profile.links.linkedin.url, "_blank", "noopener,noreferrer");
+        },
+      },
+      {
+        id: "act-email",
+        label: `Email: ${profile.contact.email}`,
+        group: "Actions",
+        keywords: "email gmail mail contact direct",
+        icon: <Mail className="h-4 w-4 text-[#8055D9]" />,
+        run: () => {
+          closePalette();
+          window.location.href = profile.contact.emailHref;
+        },
+      },
+      {
+        id: "act-mobile",
+        label: `Call Mobile: ${profile.contact.mobileDisplay}`,
+        group: "Actions",
+        keywords: "mobile phone call number",
+        icon: <Phone className="h-4 w-4 text-[#8055D9]" />,
+        run: () => {
+          closePalette();
+          window.location.href = profile.contact.mobileHref;
+        },
+      },
+      {
+        id: "act-whatsapp",
+        label: `WhatsApp: ${profile.contact.whatsappDisplay}`,
+        group: "Actions",
+        keywords: "whatsapp chat message phone",
+        icon: <MessageCircle className="h-4 w-4 text-[#8055D9]" />,
+        run: () => {
+          closePalette();
+          window.open(profile.contact.whatsappHref, "_blank", "noopener,noreferrer");
         },
       },
     ],

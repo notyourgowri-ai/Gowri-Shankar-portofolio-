@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Command, RotateCw, Terminal } from "lucide-react";
+import { ArrowUpRight, Command, Mail, MessageCircle, Phone, RotateCw, Terminal } from "lucide-react";
 import { profile } from "@/data/profile";
 
 export function Footer() {
@@ -84,6 +84,35 @@ export function Footer() {
                 >
                   <span>LinkedIn</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={profile.contact.emailHref}
+                  className="inline-flex items-center gap-1.5 hover:text-[#FFFFFF] transition-colors break-all"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  <span>{profile.contact.email}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={profile.contact.mobileHref}
+                  className="inline-flex items-center gap-1.5 hover:text-[#FFFFFF] transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0" />
+                  <span>Mobile: {profile.contact.mobileDisplay}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={profile.contact.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-[#FFFFFF] transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>WhatsApp: {profile.contact.whatsappDisplay}</span>
                 </a>
               </li>
               <li className="pt-1">

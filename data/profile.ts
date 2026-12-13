@@ -93,10 +93,18 @@ export const profile = {
       handle: "gowri-shankar-9a1a35425",
     },
   },
+  contact: {
+    email: "notyourgowri@gmail.com",
+    emailHref: "mailto:notyourgowri@gmail.com",
+    mobileDisplay: "+91 8667098722",
+    mobileHref: "tel:+918667098722",
+    whatsappDisplay: "+91 7708712030",
+    whatsappHref: "https://wa.me/917708712030",
+  },
   emailPlaceholder: {
-    status: "Pending Confirmation",
-    display: "Email will be published once confirmed",
-    note: "Please use the validated inquiry form, GitHub, or LinkedIn in the meantime.",
+    status: "Verified",
+    display: "notyourgowri@gmail.com",
+    note: "Reach out directly by email, phone (+91 8667098722), WhatsApp (+91 7708712030), or the inquiry form.",
   },
   education: [
     {

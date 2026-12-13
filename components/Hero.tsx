@@ -3,9 +3,9 @@
 import React, { useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
-import { ArrowDown, ArrowUpRight, MapPin, FileText } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Mail, MapPin, FileText } from "lucide-react";
 import { profile } from "@/data/profile";
-import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
+import { GitHubIcon, LinkedInIcon, WhatsAppIcon } from "./BrandIcons";
 import { GRAND_EASE } from "./MotionPrimitives";
 import { HolographicGlobeWrapper } from "./HolographicGlobeWrapper";
 import { usePortfolioTheme } from "./ThemeProvider";
@@ -165,12 +165,12 @@ export function Hero() {
                 </a>
               </motion.div>
 
-              {/* Social Links */}
+              {/* Social & Direct Channels */}
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.7, delay: 0.45 }}
-                className={`mt-8 flex items-center gap-6 pt-6 border-t w-full max-w-md ${
+                className={`mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 pt-6 border-t w-full max-w-xl ${
                   isLight ? "border-[#8055D9]/25" : "border-[#D7C3FF]/25"
                 }`}
               >
@@ -178,7 +178,7 @@ export function Hero() {
                   href={profile.links.github.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors min-h-[44px] ${
+                  className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors min-h-[40px] ${
                     isLight
                       ? "text-[#32145F]/80 hover:text-[#8055D9]"
                       : "text-[#D7C3FF] hover:text-[#FFFFFF]"
@@ -198,7 +198,7 @@ export function Hero() {
                   href={profile.links.linkedin.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors min-h-[44px] ${
+                  className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors min-h-[40px] ${
                     isLight
                       ? "text-[#32145F]/80 hover:text-[#8055D9]"
                       : "text-[#D7C3FF] hover:text-[#FFFFFF]"
@@ -207,6 +207,42 @@ export function Hero() {
                   <LinkedInIcon className="h-4 w-4" />
                   <span>LinkedIn</span>
                   <ArrowUpRight className="h-3.5 w-3.5 opacity-75" />
+                </a>
+
+                <span
+                  className={`h-3 w-[1px] ${isLight ? "bg-[#8055D9]/35" : "bg-[#D7C3FF]/35"}`}
+                  aria-hidden="true"
+                />
+
+                <a
+                  href={profile.contact.emailHref}
+                  className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors min-h-[40px] ${
+                    isLight
+                      ? "text-[#32145F]/80 hover:text-[#8055D9]"
+                      : "text-[#D7C3FF] hover:text-[#FFFFFF]"
+                  }`}
+                >
+                  <Mail className="h-4 w-4" />
+                  <span>Email</span>
+                </a>
+
+                <span
+                  className={`h-3 w-[1px] ${isLight ? "bg-[#8055D9]/35" : "bg-[#D7C3FF]/35"}`}
+                  aria-hidden="true"
+                />
+
+                <a
+                  href={profile.contact.whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors min-h-[40px] ${
+                    isLight
+                      ? "text-[#32145F]/80 hover:text-[#8055D9]"
+                      : "text-[#D7C3FF] hover:text-[#FFFFFF]"
+                  }`}
+                >
+                  <WhatsAppIcon className="h-4 w-4" />
+                  <span>WhatsApp</span>
                 </a>
               </motion.div>
             </motion.div>
