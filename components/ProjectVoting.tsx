@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Info, ThumbsUp } from "lucide-react";
 import { votingCandidates } from "@/data/upgradeCommunity";
+import { IS_STATIC_EXPORT } from "@/lib/basePath";
 import { SectionHeader } from "./MotionPrimitives";
 
 const LOCAL_VOTE_KEY = "gs_project_vote_preview_v1";
@@ -18,6 +19,22 @@ export function ProjectVoting() {
   const [honeypot, setHoneypot] = useState("");
 
   useEffect(() => {
+    if (IS_STATIC_EXPORT) {
+      try {
+        const localSaved = window.localStorage.getItem(LOCAL_VOTE_KEY);
+        if (localSaved && votingCandidates.some((c) => c.id === localSaved)) {
+          setVotedId(localSaved);
+          setCounts((prev) => ({
+            ...prev,
+            [localSaved]: Math.max(prev[localSaved] ?? 0, 1),
+          }));
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      return;
+    }
+
     let active = true;
     fetch("/api/votes")
       .then((res) => res.json())
@@ -30,7 +47,12 @@ export function ProjectVoting() {
           try {
             const localSaved = window.localStorage.getItem(LOCAL_VOTE_KEY);
             if (localSaved && votingCandidates.some((c) => c.id === localSaved)) {
-              setVotedId(localSaved);
+              const serverCount = data.counts?.[localSaved] ?? 0;
+              if (serverCount > 0) {
+                setVotedId(localSaved);
+              } else {
+                window.localStorage.removeItem(LOCAL_VOTE_KEY);
+              }
             }
           } catch {
             // Ignore local storage errors
@@ -50,6 +72,27 @@ export function ProjectVoting() {
     setSubmittingId(candidateId);
     setErrorMessage(null);
     setStatusMessage(null);
+
+    if (IS_STATIC_EXPORT) {
+      const target = votingCandidates.find((c) => c.id === candidateId);
+      if (target) {
+        setCounts((prev) => ({
+          ...prev,
+          [candidateId]: (prev[candidateId] ?? 0) + 1,
+        }));
+        setVotedId(candidateId);
+        setStatusMessage(
+          `Preview vote recorded locally for "${target.title}" (static GitHub Pages preview mode).`
+        );
+        try {
+          window.localStorage.setItem(LOCAL_VOTE_KEY, candidateId);
+        } catch {
+          // Ignore storage limitations
+        }
+      }
+      setSubmittingId(null);
+      return;
+    }
 
     try {
       const res = await fetch("/api/votes", {

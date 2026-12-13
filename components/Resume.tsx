@@ -6,6 +6,7 @@ import { Download, Eye, FileText, Info, X } from "lucide-react";
 import { profile } from "@/data/profile";
 import { skillsList } from "@/data/skills";
 import { projects } from "@/data/projects";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { GRAND_EASE, Reveal, SectionHeader } from "./MotionPrimitives";
 
 export function Resume() {
@@ -16,10 +17,10 @@ export function Resume() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setModalOpen(false);
     };
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireBodyScrollLock();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "";
+      releaseScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [modalOpen]);

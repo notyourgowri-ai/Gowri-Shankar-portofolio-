@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useReducedMotion } from "framer-motion";
 
 export function CustomCursor() {
@@ -8,6 +8,7 @@ export function CustomCursor() {
   const [enabled, setEnabled] = useState(false);
   const [hoverType, setHoverType] = useState<"default" | "pointer" | "3d">("default");
   const [visible, setVisible] = useState(false);
+  const visibleRef = useRef(false);
 
   const mouseX = useMotionValue(-100);
   const mouseY = useMotionValue(-100);
@@ -26,21 +27,27 @@ export function CustomCursor() {
     const onMove = (e: MouseEvent) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
-      if (!visible) setVisible(true);
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setVisible(true);
+      }
 
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
       if (target.closest("[data-cursor='3d']")) {
         setHoverType("3d");
-      } else if (target.closest("a, button, input, textarea, [role='button']")) {
+      } else if (target.closest("a, button, input, textarea, select, [role='button'], [role='tab']")) {
         setHoverType("pointer");
       } else {
         setHoverType("default");
       }
     };
 
-    const onLeave = () => setVisible(false);
+    const onLeave = () => {
+      visibleRef.current = false;
+      setVisible(false);
+    };
 
     window.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("mouseleave", onLeave);
@@ -50,7 +57,7 @@ export function CustomCursor() {
       window.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseleave", onLeave);
     };
-  }, [prefersReduced, mouseX, mouseY, visible]);
+  }, [prefersReduced, mouseX, mouseY]);
 
   if (!enabled || prefersReduced) return null;
 
@@ -59,7 +66,7 @@ export function CustomCursor() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[70] hidden md:block"
+      className="pointer-events-none fixed inset-0 z-[90] hidden md:block"
       style={{ opacity: visible ? 1 : 0, transition: "opacity 200ms ease" }}
     >
       {/* Trailing Outer Ring */}

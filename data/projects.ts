@@ -1,3 +1,5 @@
+import { withBasePath } from "@/lib/basePath";
+
 export type ProjectStatus = "Concept" | "Prototype" | "In Development" | "Completed";
 
 export interface ProjectItem {
@@ -33,7 +35,7 @@ export const projects: ProjectItem[] = [
     category: "Cybersecurity / Mobile Concept",
     filterKey: "cybersecurity",
     status: "Concept",
-    image: "/projects/mobile-cybershield.jpg",
+    image: withBasePath("/projects/mobile-cybershield.jpg"),
     imageAlt:
       "MobileCyberShield mobile security interface concept featuring Dashboard, SMS Protection, URL Scanner, and Alerts",
     imageTreatment: "dark",
@@ -87,7 +89,7 @@ export const projects: ProjectItem[] = [
     category: "IoT / Building Telemetry",
     filterKey: "iot",
     status: "Concept",
-    image: "/projects/smart-electrical-fault.png",
+    image: withBasePath("/projects/smart-electrical-fault.png"),
     imageAlt:
       "Smart Electrical Fault Localization schematic depicting ESP32, INA219 sensors, DS18B20 temperature probes, 20x4 I2C LCD, buzzer, and LEDs",
     imageTreatment: "diagram",
@@ -138,7 +140,7 @@ export const projects: ProjectItem[] = [
     category: "Embedded Systems / Interactive Hardware",
     filterKey: "embedded",
     status: "Prototype",
-    image: "/projects/shadow.jpg",
+    image: withBasePath("/projects/shadow.jpg"),
     imageAlt:
       "SHADOW ESP32-S3 voice-controlled assistant circuit schematic and working black compact prototype hardware unit",
     imageTreatment: "dark",

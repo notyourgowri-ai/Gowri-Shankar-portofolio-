@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Search,
@@ -19,6 +19,7 @@ import {
 import { projects } from "@/data/projects";
 import { profile } from "@/data/profile";
 import { GROUPED_NAV_MENUS } from "@/data/navigation";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { usePortfolioTheme } from "./ThemeProvider";
 import { GRAND_EASE } from "./MotionPrimitives";
 
@@ -32,23 +33,40 @@ interface CommandAction {
 }
 
 export function CommandPalette() {
+  const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = usePortfolioTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
 
+  const closePalette = useCallback(() => {
+    setOpen(false);
+    setQuery("");
+    setSelectedIndex(0);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        setOpen((prev) => {
+          if (prev) {
+            setQuery("");
+            setSelectedIndex(0);
+          }
+          return !prev;
+        });
       } else if (e.key === "Escape") {
-        setOpen(false);
+        closePalette();
       }
     };
 
-    const onOpenEvent = () => setOpen(true);
+    const onOpenEvent = () => {
+      setQuery("");
+      setSelectedIndex(0);
+      setOpen(true);
+    };
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("gs:open-command", onOpenEvent);
@@ -56,23 +74,16 @@ export function CommandPalette() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("gs:open-command", onOpenEvent);
     };
-  }, []);
+  }, [closePalette]);
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setSelectedIndex(0);
-      return;
-    }
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    if (!open) return;
+    return acquireBodyScrollLock();
   }, [open]);
 
   const navigateSection = (hash: string) => {
-    setOpen(false);
-    if (window.location.pathname === "/") {
+    closePalette();
+    if (pathname === "/") {
       const target = document.getElementById(hash.replace("#", ""));
       if (target) {
         target.scrollIntoView({ behavior: "smooth" });
@@ -155,7 +166,7 @@ export function CommandPalette() {
         keywords: `${p.title} ${p.category} ${p.technologies.join(" ")}`,
         icon: <FolderKanban className="h-4 w-4 text-[#8055D9]" />,
         run: () => {
-          setOpen(false);
+          closePalette();
           router.push(`/projects/${p.slug}`);
         },
       })),
@@ -167,7 +178,7 @@ export function CommandPalette() {
           keywords: `${group.label} ${item.label} ${item.keywords}`,
           icon: <Compass className="h-4 w-4 text-[#8055D9]" />,
           run: () => {
-            setOpen(false);
+            closePalette();
             router.push(item.href);
           },
         }))
@@ -179,7 +190,7 @@ export function CommandPalette() {
         keywords: "terminal cli shell interactive console",
         icon: <Terminal className="h-4 w-4 text-[#8055D9]" />,
         run: () => {
-          setOpen(false);
+          closePalette();
           window.dispatchEvent(new Event("gs:open-terminal"));
         },
       },
@@ -191,7 +202,7 @@ export function CommandPalette() {
         icon: theme === "dark" ? <Sun className="h-4 w-4 text-[#8055D9]" /> : <Moon className="h-4 w-4 text-[#8055D9]" />,
         run: () => {
           toggleTheme();
-          setOpen(false);
+          closePalette();
         },
       },
       {
@@ -201,7 +212,7 @@ export function CommandPalette() {
         keywords: "github social profile",
         icon: <ArrowRight className="h-4 w-4 text-[#8055D9]" />,
         run: () => {
-          setOpen(false);
+          closePalette();
           window.open(profile.links.github.url, "_blank", "noopener,noreferrer");
         },
       },
@@ -212,7 +223,7 @@ export function CommandPalette() {
         keywords: "linkedin social profile",
         icon: <ArrowRight className="h-4 w-4 text-[#8055D9]" />,
         run: () => {
-          setOpen(false);
+          closePalette();
           window.open(profile.links.linkedin.url, "_blank", "noopener,noreferrer");
         },
       },

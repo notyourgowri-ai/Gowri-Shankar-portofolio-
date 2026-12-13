@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  Box,
   Cpu,
   Maximize2,
   X,
@@ -19,6 +20,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 import type { ProjectItem } from "@/data/projects";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { GRAND_EASE, Reveal, Tilt3DCard } from "./MotionPrimitives";
 import { ProjectStatusBadge } from "./Projects";
 
@@ -36,10 +38,10 @@ export function ProjectDetailView({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxOpen(false);
     };
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireBodyScrollLock();
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "";
+      releaseScroll();
       window.removeEventListener("keydown", onKey);
     };
   }, [lightboxOpen]);
@@ -87,15 +89,31 @@ export function ProjectDetailView({
                 project.imageTreatment === "diagram" ? "object-contain p-4 sm:p-8" : "object-cover"
               } editorial-zoom`}
             />
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(true)}
-              aria-label={`Zoom ${project.title} visual`}
-              className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-[#32145F]/92 backdrop-blur-md border border-[#D7C3FF]/50 px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-[#FFFFFF] hover:bg-[#8055D9] transition-colors cursor-pointer min-h-[42px]"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span>Expand Visual</span>
-            </button>
+            <div className="absolute bottom-4 right-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent("gs:open-3d-showcase", {
+                      detail: { slug: project.slug },
+                    })
+                  )
+                }
+                className="inline-flex items-center gap-2 rounded-full bg-[#8055D9] border border-[#FFFFFF]/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#FFFFFF] hover:bg-[#32145F] transition-colors cursor-pointer min-h-[42px]"
+              >
+                <Box className="h-3.5 w-3.5" />
+                <span>Launch 3D Showcase</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label={`Zoom ${project.title} visual`}
+                className="inline-flex items-center gap-2 rounded-full bg-[#32145F]/92 backdrop-blur-md border border-[#D7C3FF]/50 px-4 py-2 text-[11px] uppercase tracking-[0.18em] text-[#FFFFFF] hover:bg-[#8055D9] transition-colors cursor-pointer min-h-[42px]"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span>Expand Visual</span>
+              </button>
+            </div>
           </div>
         </Reveal>
 

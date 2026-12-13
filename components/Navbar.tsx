@@ -15,6 +15,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { profile } from "@/data/profile";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import {
   GROUPED_NAV_MENUS,
   MAIN_NAV_ITEMS,
@@ -103,10 +104,7 @@ export function Navbar() {
 
   useEffect(() => {
     if (!mobileOpen) return;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return acquireBodyScrollLock();
   }, [mobileOpen]);
 
   const handleMainNavClick = (
@@ -154,7 +152,7 @@ export function Navbar() {
               {profile.monogram}
             </span>
             <span
-              className={`hidden sm:inline font-serif text-sm tracking-[0.14em] uppercase transition-colors ${
+              className={`hidden sm:inline lg:hidden xl:inline font-serif text-sm tracking-[0.14em] uppercase transition-colors ${
                 isLight
                   ? "text-[#32145F] group-hover:text-[#8055D9]"
                   : "text-[#FFFFFF] group-hover:text-[#D7C3FF]"
@@ -173,7 +171,7 @@ export function Navbar() {
                   <Link
                     href={item.href}
                     onClick={(e) => handleMainNavClick(e, item)}
-                    className={`relative px-2.5 xl:px-3 py-2 text-[12px] tracking-[0.06em] transition-colors inline-flex items-center min-h-[40px] ${
+                    className={`relative px-2 xl:px-3 py-2 text-[12px] tracking-[0.06em] transition-colors inline-flex items-center min-h-[40px] ${
                       isLight
                         ? isActive
                           ? "text-[#32145F] font-semibold"
@@ -211,7 +209,7 @@ export function Navbar() {
                     onClick={() =>
                       setOpenDropdown((prev) => (prev === group.id ? null : group.id))
                     }
-                    className={`relative px-2.5 xl:px-3 py-2 text-[12px] tracking-[0.06em] transition-colors inline-flex items-center gap-1 min-h-[40px] cursor-pointer ${
+                    className={`relative px-2 xl:px-3 py-2 text-[12px] tracking-[0.06em] transition-colors inline-flex items-center gap-1 min-h-[40px] cursor-pointer ${
                       isLight
                         ? isActive || isOpen
                           ? "text-[#32145F] font-semibold"
@@ -289,7 +287,7 @@ export function Navbar() {
                   <Link
                     href={item.href}
                     onClick={(e) => handleMainNavClick(e, item)}
-                    className={`relative px-2.5 xl:px-3 py-2 text-[12px] tracking-[0.06em] transition-colors inline-flex items-center min-h-[40px] ${
+                    className={`relative px-2 xl:px-3 py-2 text-[12px] tracking-[0.06em] transition-colors inline-flex items-center min-h-[40px] ${
                       isLight
                         ? isActive
                           ? "text-[#32145F] font-semibold"

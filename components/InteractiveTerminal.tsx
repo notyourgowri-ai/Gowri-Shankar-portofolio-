@@ -41,12 +41,21 @@ const PREDEFINED_COMMANDS: CommandMeta[] = [
 ];
 
 const INTERNAL_ROUTE_SHORTCUTS: Record<string, { label: string; href: string }> = {
+  about: { label: "About Section", href: "/about" },
+  projects: { label: "Projects Archive", href: "/projects" },
+  contact: { label: "Contact Section", href: "/contact" },
+  "tech-lab": { label: "Tech Lab", href: "/#tech-lab" },
   simulator: { label: "Project Simulator", href: "/explore#simulator" },
+  experiments: { label: "Technical Experiments", href: "/explore#experiments" },
   radar: { label: "Technology Radar", href: "/explore#radar" },
   graph: { label: "Knowledge Graph", href: "/explore#graph" },
   mystery: { label: "Project Mystery", href: "/explore#mystery" },
   "problem-solving": { label: "Problem Solving", href: "/journey#problem-solving" },
+  "behind-build": { label: "Behind the Build", href: "/journey#behind-build" },
+  debugging: { label: "Debugging Stories", href: "/journey#debugging" },
+  ideas: { label: "Ideas Laboratory", href: "/journey#ideas" },
   roadmap: { label: "Future Roadmap", href: "/journey#roadmap" },
+  changelog: { label: "Portfolio Changelog", href: "/journey#changelog" },
   voting: { label: "Project Voting", href: "/community#voting" },
   guestbook: { label: "Digital Guestbook", href: "/community#guestbook" },
 };
@@ -78,6 +87,15 @@ export function InteractiveTerminal({
   const [historyIdx, setHistoryIdx] = useState<number>(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const navTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -90,9 +108,26 @@ export function InteractiveTerminal({
     const q = input.trim().toLowerCase();
     const visibleCmds = PREDEFINED_COMMANDS.filter((c) => !c.hidden);
     if (!q) return visibleCmds.slice(0, 7);
-    return visibleCmds.filter(
+
+    const routeCmds: CommandMeta[] = Object.entries(INTERNAL_ROUTE_SHORTCUTS).map(
+      ([key, meta]) => ({
+        name: `open ${key}`,
+        summary: `Navigate to ${meta.label}`,
+      })
+    );
+
+    const primaryMatches = visibleCmds.filter(
       (c) => c.name.startsWith(q) || c.summary.toLowerCase().includes(q)
     );
+    const routeMatches = routeCmds.filter((r) => {
+      const targetName = r.name.replace(/^open\s+/, "");
+      return (
+        r.name.startsWith(q) ||
+        targetName.startsWith(q) ||
+        r.summary.toLowerCase().includes(q)
+      );
+    });
+    return [...primaryMatches, ...routeMatches].slice(0, 8);
   }, [input]);
 
   const appendBatch = useCallback((entries: Omit<TerminalLine, "id">[]) => {
@@ -313,7 +348,7 @@ export function InteractiveTerminal({
               kind: "hint",
               text: `Navigating to ${target.label} (${target.href})...`,
             });
-            window.setTimeout(() => navigateSafely(target.href), 180);
+            navTimerRef.current = window.setTimeout(() => navigateSafely(target.href), 180);
           }
           break;
         }
@@ -401,7 +436,11 @@ export function InteractiveTerminal({
   return (
     <div
       className="rounded-3xl border border-[#D7C3FF]/30 bg-[#210A42] text-[#FFFFFF] shadow-[0_28px_80px_rgba(18,5,45,0.48)] overflow-hidden"
-      onClick={() => inputRef.current?.focus()}
+      onClick={() => {
+        if (!window.getSelection()?.toString()) {
+          inputRef.current?.focus();
+        }
+      }}
     >
       {/* Window Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7C3FF]/20 bg-[#2A0E53] px-5 py-3.5">

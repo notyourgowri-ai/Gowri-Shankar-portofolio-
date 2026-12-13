@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, ArrowLeft } from "lucide-react";
+import { ArrowUpRight, ArrowLeft, Box } from "lucide-react";
 import { projects } from "@/data/projects";
 import { GRAND_EASE, Tilt3DCard } from "./MotionPrimitives";
 import { ProjectStatusBadge } from "./Projects";
@@ -89,7 +89,18 @@ export function ProjectsArchiveClient() {
                   glowColor="rgba(128, 85, 217, 0.16)"
                   className="rounded-3xl"
                 >
-                  <article className="lavender-card rounded-3xl overflow-hidden h-full flex flex-col group">
+                  <article
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (target.closest("a, button")) return;
+                      window.dispatchEvent(
+                        new CustomEvent("gs:open-3d-showcase", {
+                          detail: { slug: project.slug },
+                        })
+                      );
+                    }}
+                    className="lavender-card rounded-3xl overflow-hidden h-full flex flex-col group cursor-pointer"
+                  >
                     <div
                       className={`relative aspect-[16/10] w-full overflow-hidden border-b border-[#8055D9]/20 ${
                         project.imageTreatment === "diagram" ? "bg-[#FFFFFF]" : "bg-[#32145F]"
@@ -133,14 +144,30 @@ export function ProjectsArchiveClient() {
                         </div>
                       </div>
 
-                      <div className="mt-7 pt-5 border-t border-[#8055D9]/20 flex items-center justify-between">
-                        <Link
-                          href={`/projects/${project.slug}`}
-                          className="inline-flex items-center gap-2 rounded-full bg-[#32145F] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#FFFFFF] hover:bg-[#8055D9] transition-colors min-h-[42px]"
-                        >
-                          <span>View Details</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </Link>
+                      <div className="mt-7 pt-5 border-t border-[#8055D9]/20 flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              window.dispatchEvent(
+                                new CustomEvent("gs:open-3d-showcase", {
+                                  detail: { slug: project.slug },
+                                })
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#32145F] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#FFFFFF] hover:bg-[#8055D9] transition-colors cursor-pointer min-h-[42px]"
+                          >
+                            <Box className="h-3.5 w-3.5 text-[#D7C3FF]" />
+                            <span>3D Showcase</span>
+                          </button>
+                          <Link
+                            href={`/projects/${project.slug}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#8055D9]/35 bg-[#FFFFFF] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#32145F] hover:border-[#32145F] transition-colors min-h-[42px]"
+                          >
+                            <span>View Details</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                         <span className="type-micro text-[#8055D9]">
                           {project.status}
                         </span>

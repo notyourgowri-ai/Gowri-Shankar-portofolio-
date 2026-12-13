@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ArrowUpRight, CheckCircle2, Mail, Send, AlertCircle } from "lucide-react";
 import { profile } from "@/data/profile";
+import { IS_STATIC_EXPORT } from "@/lib/basePath";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 import { Reveal, SectionHeader } from "./MotionPrimitives";
 import { usePortfolioTheme } from "./ThemeProvider";
@@ -52,6 +53,24 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
     if (Object.keys(errors).length > 0) {
       setStatus("error");
       setServerFeedback("Please correct the highlighted fields below.");
+      return;
+    }
+
+    if (IS_STATIC_EXPORT) {
+      if (form.website.trim().length > 0) {
+        setStatus("success");
+        setSubmissionId(`GS-STATIC-${Date.now().toString(36).toUpperCase()}`);
+        setServerFeedback("Inquiry validated.");
+        setForm(INITIAL_FORM);
+        return;
+      }
+      setStatus("success");
+      setSubmissionId(`GS-STATIC-${Date.now().toString(36).toUpperCase()}`);
+      setServerFeedback(
+        "Inquiry fields validated cleanly in static GitHub Pages mode. For direct delivery without a Node backend, please reach out via GitHub or LinkedIn links."
+      );
+      setForm(INITIAL_FORM);
+      setFieldErrors({});
       return;
     }
 

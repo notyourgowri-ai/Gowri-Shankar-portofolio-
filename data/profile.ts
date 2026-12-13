@@ -1,3 +1,5 @@
+import { withBasePath } from "@/lib/basePath";
+
 export interface EducationEntry {
   id: string;
   level: "College Education" | "School Education";
@@ -27,7 +29,7 @@ export const profile = {
   location: "Tamil Nadu, India",
   heroIntro:
     "I am a Computer Science and Engineering student specialising in Cyber Security, interested in programming, computer networking, cybersecurity, and emerging technologies. I enjoy exploring technical concepts and developing practical software and hardware projects.",
-  profileImage: "/images/profile.jpg",
+  profileImage: withBasePath("/images/profile.jpg"),
   aboutIntro: [
     "I am S. Gowri Shankar, a Computer Science and Engineering student specialising in Cyber Security at Karunya Institute of Technology.",
     "Before beginning my engineering degree, I completed my schooling at Velammal Bodhi Campus in Kumbakonam, Tamil Nadu, India — where my curiosity for how computers, circuits, and digital systems operate first took shape.",

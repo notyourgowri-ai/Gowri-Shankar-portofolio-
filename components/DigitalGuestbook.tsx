@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, Lock, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { guestbookConfig } from "@/data/upgradeCommunity";
+import { IS_STATIC_EXPORT } from "@/lib/basePath";
 import { SectionHeader } from "./MotionPrimitives";
 
 interface PendingPreviewEntry {
@@ -57,6 +58,31 @@ export function DigitalGuestbook() {
     if (Object.keys(localErrors).length > 0) {
       setFieldErrors(localErrors);
       setErrorBanner("Please resolve the highlighted guestbook fields.");
+      return;
+    }
+
+    if (IS_STATIC_EXPORT) {
+      if (honeypot.trim().length > 0) {
+        setStatusBanner("Submission received for moderation review.");
+        return;
+      }
+      const entryId = `GB-STATIC-${Date.now().toString(36).toUpperCase()}`;
+      setStatusBanner(
+        "Validated in static GitHub Pages preview mode and held locally pending moderation."
+      );
+      setLocalPending((prev) => [
+        {
+          entryId,
+          displayName: trimmedName,
+          message: trimmedMessage,
+          link: trimmedLink || null,
+          submittedAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
+      setDisplayName("");
+      setMessage("");
+      setLink("");
       return;
     }
 

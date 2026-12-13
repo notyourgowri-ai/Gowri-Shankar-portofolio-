@@ -16,7 +16,7 @@ export const votingCandidates: VotingProjectCandidate[] = [
     statusTag: "Planning",
     summary:
       "Interactive packet breakdown sandbox illustrating IPv4/TCP flags, subnets, and port behavior cleanly step by step.",
-    proposedStack: ["Python", "Computer Networking", "TypeScript UI"],
+    proposedStack: ["Python", "Computer Networking", "Web UI"],
     initialCount: 0,
   },
   {

@@ -122,7 +122,7 @@ export function Footer() {
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#D7C3FF]/80">
           <p className="flex items-center gap-2">
-            <span>
+            <span suppressHydrationWarning>
               © {new Date().getFullYear()} {profile.fullName}. {profile.location}.
             </span>
             <button

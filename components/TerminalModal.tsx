@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, X } from "lucide-react";
 import { GRAND_EASE } from "./MotionPrimitives";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { InteractiveTerminal } from "./InteractiveTerminal";
 
 export function TerminalModal() {
@@ -31,10 +32,7 @@ export function TerminalModal() {
 
   useEffect(() => {
     if (!open) return;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
+    return acquireBodyScrollLock();
   }, [open]);
 
   return (

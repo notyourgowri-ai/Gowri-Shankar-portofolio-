@@ -175,7 +175,7 @@ export function ProjectSimulator() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3, ease: GRAND_EASE }}
+                transition={{ duration: 0.16, ease: GRAND_EASE }}
                 className="grid grid-cols-1 lg:grid-cols-12 gap-8"
               >
                 <div className="lg:col-span-6 space-y-5">
@@ -315,7 +315,7 @@ export function ProjectSimulator() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3, ease: GRAND_EASE }}
+                transition={{ duration: 0.16, ease: GRAND_EASE }}
                 className="grid grid-cols-1 lg:grid-cols-12 gap-8"
               >
                 <div className="lg:col-span-6 space-y-5">
@@ -476,7 +476,7 @@ export function ProjectSimulator() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3, ease: GRAND_EASE }}
+                transition={{ duration: 0.16, ease: GRAND_EASE }}
                 className="grid grid-cols-1 lg:grid-cols-12 gap-8"
               >
                 <div className="lg:col-span-6 space-y-5">
