@@ -96,6 +96,8 @@ export const profile = {
   contact: {
     email: "notyourgowri@gmail.com",
     emailHref: "mailto:notyourgowri@gmail.com",
+    gmailComposeHref: "https://mail.google.com/mail/?view=cm&fs=1&to=notyourgowri@gmail.com",
+    formSubmitEndpoint: "https://formsubmit.co/ajax/notyourgowri@gmail.com",
     mobileDisplay: "+91 8667098722",
     mobileHref: "tel:+918667098722",
     whatsappDisplay: "+91 7708712030",
@@ -104,7 +106,7 @@ export const profile = {
   emailPlaceholder: {
     status: "Verified",
     display: "notyourgowri@gmail.com",
-    note: "Reach out directly by email, phone (+91 8667098722), WhatsApp (+91 7708712030), or the inquiry form.",
+    note: "Contact form messages forward directly to notyourgowri@gmail.com, or reach out via Gmail compose, phone (+91 8667098722), or WhatsApp (+91 7708712030).",
   },
   education: [
     {

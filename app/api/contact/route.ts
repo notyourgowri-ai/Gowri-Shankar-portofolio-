@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validated inquiry envelope (ready for external SMTP/Resend forwarding to notyourgowri@gmail.com)
+    // Validated inquiry envelope prior to client Gmail relay dispatch to notyourgowri@gmail.com
     const submissionId = `GS-${Date.now().toString(36).toUpperCase()}`;
 
     return NextResponse.json(
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
         submissionId,
         receivedAt: new Date().toISOString(),
         message:
-          "Your message has been validated and logged. Connect via Email (notyourgowri@gmail.com), WhatsApp (+91 7708712030), GitHub, or LinkedIn anytime for direct follow-up.",
+          "Your message has been validated and prepared for delivery to notyourgowri@gmail.com.",
       },
       { status: 200 }
     );

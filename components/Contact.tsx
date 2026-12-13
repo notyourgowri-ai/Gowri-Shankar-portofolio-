@@ -26,6 +26,42 @@ const INITIAL_FORM: FormState = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+function buildGmailComposeHref(
+  subject?: string,
+  name?: string,
+  senderEmail?: string,
+  message?: string
+): string {
+  const params = new URLSearchParams({
+    view: "cm",
+    fs: "1",
+    to: profile.contact.email,
+  });
+
+  const cleanSubject = subject?.trim();
+  const cleanName = name?.trim();
+  const cleanEmail = senderEmail?.trim();
+  const cleanMessage = message?.trim();
+
+  if (cleanSubject) {
+    params.set("su", cleanSubject);
+  }
+
+  const bodyLines: string[] = [];
+  if (cleanMessage) bodyLines.push(cleanMessage);
+  if (cleanName || cleanEmail) {
+    bodyLines.push(
+      `---`,
+      `From: ${cleanName || "Portfolio Visitor"}${cleanEmail ? ` (${cleanEmail})` : ""}`
+    );
+  }
+  if (bodyLines.length > 0) {
+    params.set("body", bodyLines.join("\n"));
+  }
+
+  return `https://mail.google.com/mail/?${params.toString()}`;
+}
+
 export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" }) {
   const { theme } = usePortfolioTheme();
   const isLight = theme === "light";
@@ -34,6 +70,7 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [serverFeedback, setServerFeedback] = useState<string>("");
   const [submissionId, setSubmissionId] = useState<string>("");
+  const [sentComposeHref, setSentComposeHref] = useState<string>(profile.contact.gmailComposeHref);
 
   const validateClient = (): Record<string, string> => {
     const errors: Record<string, string> = {};
@@ -56,48 +93,95 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
       return;
     }
 
-    if (IS_STATIC_EXPORT) {
-      if (form.website.trim().length > 0) {
-        setStatus("success");
-        setSubmissionId(`GS-STATIC-${Date.now().toString(36).toUpperCase()}`);
-        setServerFeedback("Inquiry validated.");
-        setForm(INITIAL_FORM);
-        return;
-      }
+    if (form.website.trim().length > 0) {
       setStatus("success");
-      setSubmissionId(`GS-STATIC-${Date.now().toString(36).toUpperCase()}`);
-      setServerFeedback(
-        "Inquiry validated in static mode. Reach out directly at notyourgowri@gmail.com, mobile +91 8667098722, or WhatsApp +91 7708712030 for immediate follow-up."
-      );
+      setSubmissionId(`GS-FILTERED-${Date.now().toString(36).toUpperCase()}`);
+      setServerFeedback("Inquiry received.");
       setForm(INITIAL_FORM);
       setFieldErrors({});
       return;
     }
 
     setStatus("submitting");
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = await res.json();
+    const cleanName = form.name.trim();
+    const cleanEmail = form.email.trim();
+    const cleanSubject = form.subject.trim();
+    const cleanMessage = form.message.trim();
+    const draftGmailUrl = buildGmailComposeHref(cleanSubject, cleanName, cleanEmail, cleanMessage);
 
-      if (!res.ok || !data.ok) {
+    try {
+      let receiptId = "";
+
+      if (!IS_STATIC_EXPORT) {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          setStatus("error");
+          if (data.fieldErrors) setFieldErrors(data.fieldErrors);
+          setServerFeedback(data.error || "Unable to submit message at this time.");
+          return;
+        }
+
+        receiptId = typeof data.submissionId === "string" ? data.submissionId : "";
+      }
+
+      const relayRes = await fetch(profile.contact.formSubmitEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          subject: cleanSubject,
+          message: cleanMessage,
+          _replyto: cleanEmail,
+          _subject: `[Portfolio Inquiry] ${cleanSubject} — from ${cleanName}`,
+          _template: "table",
+          _honey: form.website,
+        }),
+      });
+
+      const relayData = (await relayRes.json().catch(() => ({}))) as {
+        success?: boolean | string;
+        message?: string;
+      };
+
+      const relaySucceeded =
+        relayRes.ok && (relayData.success === true || relayData.success === "true");
+
+      if (!relaySucceeded) {
+        const rawMsg = String(relayData.message || "");
+        const needsActivation = rawMsg.toLowerCase().includes("activat");
         setStatus("error");
-        if (data.fieldErrors) setFieldErrors(data.fieldErrors);
-        setServerFeedback(data.error || "Unable to submit message at this time.");
+        setServerFeedback(
+          needsActivation
+            ? `Email forwarding to ${profile.contact.email} is awaiting one-time activation in the owner's Gmail inbox. Click "Send via Gmail" below to send your pre-filled message immediately.`
+            : rawMsg ||
+                `Direct Gmail forwarding could not be completed right now. Your text is preserved below — use "Send via Gmail" or WhatsApp (${profile.contact.whatsappDisplay}).`
+        );
         return;
       }
 
       setStatus("success");
-      setSubmissionId(data.submissionId || "");
-      setServerFeedback(data.message || "Your message has been validated and logged.");
+      setSubmissionId(receiptId || `GS-${Date.now().toString(36).toUpperCase()}`);
+      setSentComposeHref(draftGmailUrl);
+      setServerFeedback(
+        `Your message has been sent directly to ${profile.contact.email} (Gmail).`
+      );
       setForm(INITIAL_FORM);
       setFieldErrors({});
     } catch {
       setStatus("error");
-      setServerFeedback("Network issue while sending message. Please reach out directly via email, WhatsApp, GitHub, or LinkedIn.");
+      setServerFeedback(
+        `Network issue while forwarding to ${profile.contact.email}. Your message is preserved below — click "Send via Gmail" or message via WhatsApp.`
+      );
     }
   };
 
@@ -121,38 +205,68 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
             />
 
             <Reveal delay={0.12} className="mt-10 space-y-4">
-              {/* Direct Email Card */}
-              <a
-                href={profile.contact.emailHref}
-                className={`group flex items-center justify-between rounded-2xl border p-5 transition-colors ${
+              {/* Direct Email & Gmail Card */}
+              <div
+                className={`rounded-2xl border p-5 transition-colors ${
                   isLight
                     ? "bg-[#F3EDFF] border-[#8055D9]/25 hover:border-[#8055D9]"
                     : "bg-[#FFFFFF]/8 border-[#D7C3FF]/25 hover:border-[#FFFFFF]"
                 }`}
               >
-                <div className="flex items-center gap-4 min-w-0">
-                  <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
-                      isLight
-                        ? "border-[#8055D9]/25 bg-[#FFFFFF] text-[#8055D9]"
-                        : "border-[#D7C3FF]/35 bg-[#8055D9]/35 text-[#FFFFFF]"
-                    }`}
-                  >
-                    <Mail className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
+                <a
+                  href={profile.contact.emailHref}
+                  className="group flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-4 min-w-0">
                     <span
-                      className={`type-micro block ${
-                        isLight ? "text-[#8055D9]" : "text-[#D7C3FF]"
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                        isLight
+                          ? "border-[#8055D9]/25 bg-[#FFFFFF] text-[#8055D9]"
+                          : "border-[#D7C3FF]/35 bg-[#8055D9]/35 text-[#FFFFFF]"
                       }`}
                     >
-                      Direct Email
+                      <Mail className="h-5 w-5" />
                     </span>
-                    <span className="font-serif text-xl break-all">{profile.contact.email}</span>
+                    <div className="min-w-0">
+                      <span
+                        className={`type-micro block ${
+                          isLight ? "text-[#8055D9]" : "text-[#D7C3FF]"
+                        }`}
+                      >
+                        Direct Email &amp; Gmail
+                      </span>
+                      <span className="font-serif text-xl break-all">{profile.contact.email}</span>
+                    </div>
                   </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </a>
+                <div
+                  className={`mt-3 pt-3 border-t flex items-center justify-between gap-2 ${
+                    isLight ? "border-[#8055D9]/15" : "border-[#D7C3FF]/15"
+                  }`}
+                >
+                  <span
+                    className={`text-[11px] ${
+                      isLight ? "text-[#32145F]/75" : "text-[#F3EDFF]/80"
+                    }`}
+                  >
+                    Prefer Gmail web?
+                  </span>
+                  <a
+                    href={profile.contact.gmailComposeHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                      isLight
+                        ? "text-[#8055D9] hover:text-[#32145F]"
+                        : "text-[#D7C3FF] hover:text-[#FFFFFF]"
+                    }`}
+                  >
+                    <span>Compose in Gmail</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
                 </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 opacity-75 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </a>
+              </div>
 
               {/* Mobile & WhatsApp Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -428,9 +542,18 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
                     <CheckCircle2 className="h-4 w-4 text-[#8055D9] shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold">
-                        Inquiry Validated {submissionId ? `(${submissionId})` : ""}
+                        Message Sent to Gmail {submissionId ? `(${submissionId})` : ""}
                       </p>
                       <p className="mt-1 text-[#32145F]/80">{serverFeedback}</p>
+                      <a
+                        href={sentComposeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1 font-semibold text-[#8055D9] hover:text-[#32145F] underline underline-offset-4"
+                      >
+                        <span>Open copy or follow-up in Gmail</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
                     </div>
                   </div>
                 )}
@@ -441,21 +564,56 @@ export function Contact({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" })
                     className="rounded-2xl border border-red-300 bg-red-50 px-4 py-3.5 flex items-start gap-3 text-xs text-red-900"
                   >
                     <AlertCircle className="h-4 w-4 text-red-700 shrink-0 mt-0.5" />
-                    <span>{serverFeedback}</span>
+                    <div>
+                      <p>{serverFeedback}</p>
+                      {Object.keys(fieldErrors).length === 0 && (
+                        <a
+                          href={buildGmailComposeHref(
+                            form.subject,
+                            form.name,
+                            form.email,
+                            form.message
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#32145F] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FFFFFF] hover:bg-[#8055D9] transition-colors"
+                        >
+                          <span>Send via Gmail</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 )}
 
-                <div className="pt-2 flex items-center justify-between gap-4">
-                  <button
-                    type="submit"
-                    disabled={status === "submitting"}
-                    className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-8 rounded-full bg-[#32145F] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#8055D9] hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 transition-all cursor-pointer"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    <span>{status === "submitting" ? "Validating..." : "Send Message"}</span>
-                  </button>
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="submit"
+                      disabled={status === "submitting"}
+                      className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-8 rounded-full bg-[#32145F] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#8055D9] hover:scale-[1.03] active:scale-[0.97] disabled:opacity-60 transition-all cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>{status === "submitting" ? "Sending..." : "Send Message"}</span>
+                    </button>
+                    <a
+                      href={buildGmailComposeHref(
+                        form.subject,
+                        form.name,
+                        form.email,
+                        form.message
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full border border-[#8055D9]/35 bg-[#F3EDFF] text-[#32145F] text-xs font-semibold uppercase tracking-[0.16em] hover:border-[#8055D9] hover:bg-[#D7C3FF]/50 transition-all"
+                    >
+                      <Mail className="h-3.5 w-3.5 text-[#8055D9]" />
+                      <span>Open in Gmail</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#8055D9]" />
+                    </a>
+                  </div>
                   <span className="type-micro text-[#8055D9] hidden sm:inline">
-                    Validated Endpoint
+                    Direct to Gmail
                   </span>
                 </div>
               </form>

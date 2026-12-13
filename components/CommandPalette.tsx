@@ -242,6 +242,17 @@ export function CommandPalette() {
         },
       },
       {
+        id: "act-gmail",
+        label: `Compose in Gmail (${profile.contact.email})`,
+        group: "Actions",
+        keywords: "gmail compose webmail message send",
+        icon: <Mail className="h-4 w-4 text-[#8055D9]" />,
+        run: () => {
+          closePalette();
+          window.open(profile.contact.gmailComposeHref, "_blank", "noopener,noreferrer");
+        },
+      },
+      {
         id: "act-mobile",
         label: `Call Mobile: ${profile.contact.mobileDisplay}`,
         group: "Actions",
